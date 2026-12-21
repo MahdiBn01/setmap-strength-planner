@@ -10,7 +10,7 @@ import { SwapSheet } from "@/components/swap-sheet";
 import { Button } from "@/components/ui/button";
 import { getExercise } from "@/data/exercises";
 import { faNum, formatClock } from "@/lib/format";
-import { DEFAULT_REST_SECONDS, countDoneSets, countSets } from "@/lib/session";
+import { countDoneSets, countSets } from "@/lib/session";
 import { actions } from "@/lib/store";
 import type { EquipmentSetting, Session, SessionExercise } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,12 +32,12 @@ function Elapsed({ startedAt }: { startedAt: string }) {
 interface ExerciseCardProps {
   item: SessionExercise;
   index: number;
-  onSetDone: () => void;
+  onSetDone: (restSeconds: number) => void;
   onPreview: () => void;
   onSwap: () => void;
 }
 
-function ExerciseCard({ item, index, onSetDone, onPreview, onSwap }: ExerciseCardProps) {
+function ExerciseCard({ item, index, onSetDone, onPreview, onSwap }: Omit<ExerciseCardProps, "restSeconds"> & { onSetDone: (restSeconds: number) => void }) {
   const exercise = getExercise(item.exerciseId);
   if (!exercise) return null;
   const field =
@@ -171,8 +171,6 @@ export function ActiveWorkout({
   const total = countSets(session);
   const done = countDoneSets(session);
   const closeRest = useCallback(() => setRest(null), []);
-  const startRest = () =>
-    setRest({ endsAt: Date.now() + DEFAULT_REST_SECONDS * 1000, total: DEFAULT_REST_SECONDS });
   const swapping = swapIndex === null ? undefined : session.exercises[swapIndex];
 
   return (
@@ -213,7 +211,9 @@ export function ActiveWorkout({
           key={`${index}-${item.exerciseId}`}
           item={item}
           index={index}
-          onSetDone={startRest}
+          onSetDone={(restSeconds) =>
+            setRest({ endsAt: Date.now() + restSeconds * 1000, total: restSeconds })
+          }
           onPreview={() => setPreviewId(item.exerciseId)}
           onSwap={() => setSwapIndex(index)}
         />

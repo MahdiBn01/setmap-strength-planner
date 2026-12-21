@@ -72,6 +72,8 @@ export interface SetEntry {
 export interface SessionExercise {
   exerciseId: string;
   targetReps: number;
+  /** Seconds to rest between sets, from the plan's prescription. */
+  restSeconds: number;
   sets: SetEntry[];
 }
 

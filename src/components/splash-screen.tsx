@@ -1,46 +1,59 @@
 import { useEffect, useState } from "react";
 
 import { SetmapLogo } from "@/components/setmap-logo";
+import { useHydrated } from "@/lib/store";
 import { t } from "@/locales";
+
+type Phase = "waiting" | "show" | "fade" | "gone";
+
+const FADE_MS = 1500;
+const UNMOUNT_MS = 2100;
 
 /**
  * Full-screen splash shown once per browser session on first paint.
- * Fades out after 1.5s, then unmounts so it never intercepts taps.
+ * Renders nothing on the server and before hydration, so it can never break
+ * SSR or hydration. Timers are cleaned up on unmount (StrictMode-safe), the
+ * splash fades out after 1.5s and is fully removed shortly after.
  */
 export function SplashScreen() {
-  const [fading, setFading] = useState(false);
-  const [gone, setGone] = useState(() => {
-    try {
-      return window.sessionStorage.getItem("setmap:splash") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const hydrated = useHydrated();
+  const [phase, setPhase] = useState<Phase>("waiting");
 
   useEffect(() => {
-    if (gone) return;
-    const fadeId = window.setTimeout(() => setFading(true), 1500);
+    if (!hydrated) return;
+    let seenThisSession = false;
+    try {
+      seenThisSession = window.sessionStorage.getItem("setmap:splash") === "1";
+    } catch {
+      // Storage blocked: show the splash anyway.
+    }
+    if (seenThisSession) {
+      setPhase("gone");
+      return;
+    }
+    setPhase("show");
+    const fadeId = window.setTimeout(() => setPhase("fade"), FADE_MS);
     const doneId = window.setTimeout(() => {
-      setGone(true);
+      setPhase("gone");
       try {
         window.sessionStorage.setItem("setmap:splash", "1");
       } catch {
         // Storage blocked: the splash just shows again next reload.
       }
-    }, 2100);
+    }, UNMOUNT_MS);
     return () => {
       window.clearTimeout(fadeId);
       window.clearTimeout(doneId);
     };
-  }, [gone]);
+  }, [hydrated]);
 
-  if (gone) return null;
+  if (phase === "waiting" || phase === "gone") return null;
 
   return (
     <div
       aria-hidden="true"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-background transition-opacity duration-500 ${
-        fading ? "opacity-0" : "opacity-100"
+        phase === "fade" ? "opacity-0" : "opacity-100"
       }`}
     >
       <div className="animate-in zoom-in-90 fade-in duration-500">

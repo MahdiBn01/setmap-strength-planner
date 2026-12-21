@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { generatePlan } from "./plan-generator";
+import { generatePlan } from "@/services/planGenerator";
+import { onboardingActions } from "./onboarding";
 import { buildSession, buildSessionExercise, countDoneSets } from "./session";
 import type { Plan, Profile, Session, SetEntry, WorkoutLog } from "./types";
 
@@ -143,7 +144,9 @@ export const actions = {
           ? {
               ...d,
               exercises: d.exercises.map((e) =>
-                e.exerciseId === current.exerciseId ? { ...e, exerciseId: newExerciseId } : e,
+                e.exerciseId === current.exerciseId
+                  ? { ...e, exerciseId: newExerciseId, restSeconds: replacement.restSeconds }
+                  : e,
               ),
             }
           : d,
@@ -172,6 +175,7 @@ export const actions = {
   },
 
   resetAll() {
+    onboardingActions.reset();
     commit(EMPTY);
   },
 };

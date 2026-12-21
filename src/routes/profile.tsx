@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Dumbbell, Flame, ListChecks, Trash2 } from "lucide-react";
+import { Dumbbell, Flame, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { PageHeader, PageSkeleton } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { faNum, formatDate } from "@/lib/format";
+import { onboardingActions, useOnboarding } from "@/lib/onboarding";
 import { countDoneSets, currentStreak } from "@/lib/session";
 import { actions, useAppState, useHydrated } from "@/lib/store";
 import { t } from "@/locales";
@@ -34,10 +37,19 @@ function Stat({ icon: Icon, value, label }: { icon: typeof Flame; value: number;
   );
 }
 
+function bmiCategory(bmi: number): string {
+  if (bmi < 18.5) return t.profile.bmiUnder;
+  if (bmi < 25) return t.profile.bmiNormal;
+  if (bmi < 30) return t.profile.bmiOver;
+  return t.profile.bmiObese;
+}
+
 function Page() {
   const hydrated = useHydrated();
   const { plan, logs } = useAppState();
+  const onboarding = useOnboarding();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState(false);
 
   if (!hydrated) {
     return (
@@ -49,6 +61,11 @@ function Page() {
 
   const totalSets = logs.reduce((n, log) => n + countDoneSets(log), 0);
   const profile = plan?.profile;
+  const personal = onboarding.personal;
+  const bmi =
+    personal && personal.heightCm > 0
+      ? personal.weightKg / (personal.heightCm / 100) ** 2
+      : null;
   const row = "flex items-center justify-between gap-3 py-3 text-[0.95rem]";
 
   return (
@@ -60,6 +77,68 @@ function Page() {
         <Stat icon={Flame} value={currentStreak(logs)} label={t.profile.streak} />
         <Stat icon={ListChecks} value={totalSets} label={t.profile.totalSets} />
       </div>
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t.profile.personalInfo}</h2>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setEditingPersonal(true)}
+            className="h-9 rounded-xl px-3 text-sm text-primary"
+          >
+            <Pencil className="size-4" />
+            {t.profile.editPersonal}
+          </Button>
+        </div>
+        <div className="rounded-2xl border border-border bg-card px-4">
+          {personal ? (
+            <dl className="divide-y divide-border">
+              <div className={row}>
+                <dt className="text-muted-foreground">{t.profile.gender}</dt>
+                <dd className="font-medium">{t.genders[personal.gender]}</dd>
+              </div>
+              <div className={row}>
+                <dt className="text-muted-foreground">{t.profile.age}</dt>
+                <dd className="font-medium">
+                  {faNum(personal.age)} {t.profile.years}
+                </dd>
+              </div>
+              <div className={row}>
+                <dt className="text-muted-foreground">{t.profile.height}</dt>
+                <dd className="font-medium">
+                  {faNum(personal.heightCm)} {t.profile.cm}
+                </dd>
+              </div>
+              <div className={row}>
+                <dt className="text-muted-foreground">{t.profile.weight}</dt>
+                <dd className="font-medium">
+                  {faNum(personal.weightKg)} {t.profile.kg}
+                </dd>
+              </div>
+              <div className={row}>
+                <dt className="text-muted-foreground">{t.profile.experience}</dt>
+                <dd className="font-medium">{t.experienceLevels[personal.experience].label}</dd>
+              </div>
+              {bmi !== null && (
+                <div className={row}>
+                  <dt className="text-muted-foreground">{t.profile.bmi}</dt>
+                  <dd className="font-medium">
+                    <span dir="ltr" className="tabular-nums">
+                      {bmi.toFixed(1)}
+                    </span>
+                    <span className="ms-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">
+                      {bmiCategory(bmi)}
+                    </span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">{t.profile.noPersonalInfo}</p>
+          )}
+        </div>
+      </section>
 
       <section className="mt-6">
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{t.profile.mySettings}</h2>
@@ -142,6 +221,18 @@ function Page() {
         cancelLabel={t.profile.resetCancel}
         onConfirm={() => actions.resetAll()}
       />
+
+      <BottomSheet
+        open={editingPersonal}
+        onOpenChange={setEditingPersonal}
+        title={t.profile.editPersonal}
+      >
+        <OnboardingWizard
+          mode="edit"
+          initial={personal ?? undefined}
+          onFinished={() => setEditingPersonal(false)}
+        />
+      </BottomSheet>
     </main>
   );
 }

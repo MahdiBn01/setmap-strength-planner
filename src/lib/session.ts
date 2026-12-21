@@ -18,6 +18,7 @@ export function buildSessionExercise(
   sets: number,
   reps: number,
   logs: WorkoutLog[],
+  restSeconds = DEFAULT_REST_SECONDS,
 ): SessionExercise {
   const previous = lastWeights(exerciseId, logs);
   const bodyweight = getExercise(exerciseId)?.equipment === "bodyweight";
@@ -26,7 +27,7 @@ export function buildSessionExercise(
     reps: String(reps),
     done: false,
   }));
-  return { exerciseId, targetReps: reps, sets: entries };
+  return { exerciseId, targetReps: reps, restSeconds, sets: entries };
 }
 
 export function buildSession(day: PlanDay, logs: WorkoutLog[], id: string, now: Date): Session {
@@ -35,7 +36,9 @@ export function buildSession(day: PlanDay, logs: WorkoutLog[], id: string, now: 
     planDayId: day.id,
     kind: day.kind,
     startedAt: now.toISOString(),
-    exercises: day.exercises.map((e) => buildSessionExercise(e.exerciseId, e.sets, e.reps, logs)),
+    exercises: day.exercises.map((e) =>
+      buildSessionExercise(e.exerciseId, e.sets, e.reps, logs, e.restSeconds),
+    ),
   };
 }
 
