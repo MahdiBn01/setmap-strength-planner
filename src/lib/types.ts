@@ -1,9 +1,12 @@
 export type Muscle = "chest" | "back" | "legs" | "shoulders" | "arms" | "core";
 export type EquipmentType = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight";
-export type Goal = "muscle" | "strength" | "fatloss";
+export type Goal = "muscle" | "strength" | "fatloss" | "fitness";
 export type EquipmentSetting = "gym" | "home" | "bodyweight";
 export type Duration = 30 | 45 | 60 | 90;
 export type DayKind = "full" | "upper" | "lower" | "push" | "pull" | "legs";
+export type Gender = "male" | "female";
+/** مبتدی / متوسط / حرفه‌ای. */
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 
 export interface Exercise {
   id: string;
@@ -23,12 +26,25 @@ export interface Profile {
   daysPerWeek: number;
   duration: Duration;
   equipment: EquipmentSetting;
+  /** Onboarding answers. Optional so stored plans from before onboarding stay valid. */
+  personal?: PersonalInfo;
+}
+
+/** Collected by onboarding, edited later in the profile tab. */
+export interface PersonalInfo {
+  gender: Gender;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  experience: ExperienceLevel;
 }
 
 export interface PlanExercise {
   exerciseId: string;
   sets: number;
   reps: number;
+  /** Seconds to rest between sets of this exercise. */
+  restSeconds: number;
 }
 
 export interface PlanDay {
@@ -42,6 +58,8 @@ export interface PlanDay {
 export interface Plan {
   createdAt: string;
   profile: Profile;
+  /** Splits style used for this plan, e.g. "upper-lower". */
+  splitName: string;
   days: PlanDay[];
 }
 

@@ -155,3 +155,17 @@
 @utility pb-safe-nav {
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
+
+/* Splash screen loading bar: fills from right (RTL) over the 1.5s splash. */
+@keyframes splash-load {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@utility animate-splash-load {
+  animation: splash-load 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}

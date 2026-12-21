@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { BottomNav } from "@/components/bottom-nav";
+import { SplashScreen } from "@/components/splash-screen";
 import { Toaster } from "@/components/ui/sonner";
 import { registerServiceWorker } from "@/lib/register-sw";
 import { t } from "@/locales";
@@ -127,6 +128,7 @@ function RootComponent() {
         <Outlet />
       </div>
       <BottomNav />
+      <SplashScreen />
       <Toaster position="top-center" dir="rtl" />
     </QueryClientProvider>
   );
